@@ -1,0 +1,6 @@
+{
+  "name": "Pixvid Prompt",
+  "description": "Aesthetic AI Image & 3-Step Video Prompt Library with Netflix-style featured accordion, animated Montserrat prompt reveals, and dedicated Pixvid Admin companion studio.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

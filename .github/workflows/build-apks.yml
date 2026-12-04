@@ -1,0 +1,74 @@
+name: Build Pixvid Prompt & Admin APKs
+
+on:
+  push:
+    branches:
+      - main
+      - master
+  workflow_dispatch:
+
+jobs:
+  build-android-apks:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Set up Java 17 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Python Pillow for App Icon & Splash PNG generation
+        run: python3 -m pip install --quiet pillow
+
+      - name: Install npm dependencies
+        run: npm ci || npm install
+
+      - name: Prepare output directory
+        run: mkdir -p release-apks
+
+      - name: Build Pixvid Prompt (User Web Bundle)
+        env:
+          VITE_APP_MODE: user
+          VITE_GITHUB_RAW_CONFIG_URL: https://raw.githubusercontent.com/${{ github.repository }}/${{ github.ref_name }}/public/data/app-config.json
+        run: npm run build:user
+
+      - name: Build Pixvid-Prompt.apk
+        run: |
+          node scripts/prepare-capacitor.mjs user
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+          cp app/build/outputs/apk/debug/app-debug.apk ../release-apks/Pixvid-Prompt.apk
+
+      - name: Build Pixvid Admin (Admin Web Bundle)
+        env:
+          VITE_APP_MODE: admin
+        run: npm run build:admin
+
+      - name: Build Pixvid-Admin.apk
+        run: |
+          node scripts/prepare-capacitor.mjs admin
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+          cp app/build/outputs/apk/debug/app-debug.apk ../release-apks/Pixvid-Admin.apk
+
+      - name: Upload Pixvid Prompt & Pixvid Admin APKs
+        uses: actions/upload-artifact@v4
+        with:
+          name: pixvid-android-apks
+          path: release-apks/*.apk
+          retention-days: 30
