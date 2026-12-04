@@ -15,26 +15,30 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Set up Node.js 20
+      - name: Set up Node.js 22 LTS
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
-          cache: 'npm'
+          node-version: '22'
 
-      - name: Set up Java 17 (Temurin)
+      - name: Set up Java 21 LTS (Temurin)
         uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
-          java-version: '17'
+          java-version: '21'
 
-      - name: Set up Android SDK
+      - name: Set up Android SDK (API 36)
         uses: android-actions/setup-android@v3
 
+      - name: Install Android SDK 36 Platform & Build Tools
+        run: |
+          (yes || true) | sdkmanager --licenses >/dev/null 2>&1 || true
+          sdkmanager "platforms;android-36" "build-tools;36.0.0"
+
       - name: Install Python Pillow for App Icon & Splash PNG generation
-        run: python3 -m pip install --quiet pillow
+        run: sudo apt-get update && sudo apt-get install -y python3-pil
 
       - name: Install npm dependencies
-        run: npm ci || npm install
+        run: npm install --no-audit --no-fund
 
       - name: Prepare output directory
         run: mkdir -p release-apks
@@ -45,13 +49,14 @@ jobs:
           VITE_GITHUB_RAW_CONFIG_URL: https://raw.githubusercontent.com/${{ github.repository }}/${{ github.ref_name }}/public/data/app-config.json
         run: npm run build:user
 
-      - name: Build Pixvid-Prompt.apk
+      - name: Build Pixvid-Prompt.apk & Play Store AAB
         run: |
           node scripts/prepare-capacitor.mjs user
           cd android
           chmod +x gradlew
-          ./gradlew assembleDebug --no-daemon
+          ./gradlew assembleDebug bundleRelease --no-daemon
           cp app/build/outputs/apk/debug/app-debug.apk ../release-apks/Pixvid-Prompt.apk
+          cp app/build/outputs/bundle/release/app-release.aab ../release-apks/Pixvid-Prompt-PlayStore.aab
 
       - name: Build Pixvid Admin (Admin Web Bundle)
         env:
@@ -66,9 +71,9 @@ jobs:
           ./gradlew assembleDebug --no-daemon
           cp app/build/outputs/apk/debug/app-debug.apk ../release-apks/Pixvid-Admin.apk
 
-      - name: Upload Pixvid Prompt & Pixvid Admin APKs
+      - name: Upload Pixvid Prompt APK, Play Store AAB & Admin APK
         uses: actions/upload-artifact@v4
         with:
-          name: pixvid-android-apks
-          path: release-apks/*.apk
+          name: pixvid-android-builds
+          path: release-apks/*
           retention-days: 30
