@@ -28,12 +28,11 @@ jobs:
 
       - name: Set up Android SDK (API 36)
         uses: android-actions/setup-android@v3
-
-      - name: Accept Android SDK Licenses
-        run: (yes || true) | sdkmanager --licenses >/dev/null 2>&1 || true
+        with:
+          packages: 'platform-tools platforms;android-36 build-tools;36.0.0'
 
       - name: Install Python Pillow for App Icon & Splash PNG generation
-        run: sudo apt-get update && sudo apt-get install -y python3-pil
+        run: (sudo apt-get update -qq && sudo apt-get install -y -qq python3-pil) || true
 
       - name: Install npm dependencies
         run: npm install --no-audit --no-fund
