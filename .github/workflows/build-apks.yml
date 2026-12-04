@@ -9,7 +9,10 @@ on:
 
 jobs:
   build-android-apks:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+
+    env:
+      GRADLE_OPTS: -Dorg.gradle.jvmargs="-Xmx2048m -XX:+HeapDumpOnOutOfMemoryError"
 
     steps:
       - name: Checkout repository
@@ -27,15 +30,29 @@ jobs:
           java-version: '21'
 
       - name: Set up Android SDK (API 36)
-        uses: android-actions/setup-android@v3
+        uses: android-actions/setup-android@v4
         with:
-          packages: 'platform-tools platforms;android-36 build-tools;36.0.0'
+          packages: |
+            platform-tools
+            platforms;android-36
+            build-tools;36.0.0
+
+      - name: Ensure Android SDK Licenses Accepted
+        run: |
+          SDK_ROOT="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          SDKMANAGER_BIN="$(command -v sdkmanager || true)"
+          if [ -z "$SDKMANAGER_BIN" ] && [ -n "$SDK_ROOT" ]; then
+            SDKMANAGER_BIN="$(find "$SDK_ROOT/cmdline-tools" -name sdkmanager -type f 2>/dev/null | head -n 1 || true)"
+          fi
+          if [ -n "$SDKMANAGER_BIN" ]; then
+            yes | "$SDKMANAGER_BIN" --licenses >/dev/null 2>&1 || true
+          fi
 
       - name: Install Python Pillow for App Icon & Splash PNG generation
         run: (sudo apt-get update -qq && sudo apt-get install -y -qq python3-pil) || true
 
       - name: Install npm dependencies
-        run: npm install --no-audit --no-fund
+        run: npm install --no-audit --no-fund --legacy-peer-deps
 
       - name: Prepare output directory
         run: mkdir -p release-apks
@@ -53,10 +70,8 @@ jobs:
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon
           cp app/build/outputs/apk/debug/app-debug.apk ../release-apks/Pixvid-Prompt.apk
-          ./gradlew bundleRelease --no-daemon || true
-          if [ -f app/build/outputs/bundle/release/app-release.aab ]; then
-            cp app/build/outputs/bundle/release/app-release.aab ../release-apks/Pixvid-Prompt-PlayStore.aab
-          fi
+          ./gradlew bundleRelease --no-daemon
+          cp app/build/outputs/bundle/release/app-release.aab ../release-apks/Pixvid-Prompt-PlayStore.aab
 
       - name: Build Pixvid Admin (Admin Web Bundle)
         env:
@@ -70,10 +85,13 @@ jobs:
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon
           cp app/build/outputs/apk/debug/app-debug.apk ../release-apks/Pixvid-Admin.apk
+          cd ..
+          ls -lh release-apks/
 
       - name: Upload Pixvid Prompt APK, Play Store AAB & Admin APK
         uses: actions/upload-artifact@v4
         with:
           name: pixvid-android-builds
           path: release-apks/*
+          if-no-files-found: error
           retention-days: 30

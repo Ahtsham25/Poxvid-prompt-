@@ -3,6 +3,14 @@ import sys
 from PIL import Image
 
 
+def make_splash(logo_img, width, height, resample):
+    bg = Image.new("RGBA", (width, height), (10, 11, 15, 255))
+    icon_size = max(120, int(min(width, height) * 0.34))
+    logo = logo_img.resize((icon_size, icon_size), resample)
+    bg.paste(logo, ((width - icon_size) // 2, (height - icon_size) // 2), logo)
+    return bg
+
+
 def main():
     if len(sys.argv) < 3:
         print("Usage: generate-android-icons.py <icon_src> <res_dir>")
@@ -35,15 +43,30 @@ def main():
         fg = img.resize((int(sz * 1.5), int(sz * 1.5)), resample)
         fg.save(os.path.join(out_dir, "ic_launcher_foreground.png"), "PNG")
 
-    # Splash screen (1080x1920 obsidian background with centered luxury icon)
-    bg = Image.new("RGBA", (1080, 1920), (10, 11, 15, 255))
-    logo = img.resize((360, 360), resample)
-    bg.paste(logo, ((1080 - 360) // 2, (1920 - 360) // 2), logo)
+    # Default & orientation-specific splash screens (#0A0B0F obsidian + centered icon)
     drawable_dir = os.path.join(res_dir, "drawable")
     os.makedirs(drawable_dir, exist_ok=True)
-    bg.save(os.path.join(drawable_dir, "splash.png"), "PNG")
+    make_splash(img, 1080, 1920, resample).save(os.path.join(drawable_dir, "splash.png"), "PNG")
 
-    print("Generated Pixvid Android launcher icons and splash screen cleanly.")
+    splash_targets = [
+        ("drawable-port-mdpi", 320, 480),
+        ("drawable-port-hdpi", 480, 800),
+        ("drawable-port-xhdpi", 720, 1280),
+        ("drawable-port-xxhdpi", 960, 1600),
+        ("drawable-port-xxxhdpi", 1280, 1920),
+        ("drawable-land-mdpi", 480, 320),
+        ("drawable-land-hdpi", 800, 480),
+        ("drawable-land-xhdpi", 1280, 720),
+        ("drawable-land-xxhdpi", 1600, 960),
+        ("drawable-land-xxxhdpi", 1920, 1280),
+    ]
+
+    for folder, w, h in splash_targets:
+        out_dir = os.path.join(res_dir, folder)
+        os.makedirs(out_dir, exist_ok=True)
+        make_splash(img, w, h, resample).save(os.path.join(out_dir, "splash.png"), "PNG")
+
+    print("Generated Pixvid Android launcher icons and splash screens cleanly.")
 
 
 if __name__ == "__main__":

@@ -52,6 +52,13 @@ if (fs.existsSync(appBuildGradlePath)) {
   }
 }
 
+const gradlePropsPath = path.join(androidDir, 'gradle.properties');
+if (fs.existsSync(gradlePropsPath)) {
+  let propsContent = fs.readFileSync(gradlePropsPath, 'utf-8');
+  propsContent = propsContent.replace('org.gradle.jvmargs=-Xmx1536m', 'org.gradle.jvmargs=-Xmx2048m');
+  fs.writeFileSync(gradlePropsPath, propsContent, 'utf-8');
+}
+
 const iconSrc = path.join(
   rootDir,
   'src',
