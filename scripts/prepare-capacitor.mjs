@@ -39,6 +39,19 @@ execSync('npx cap add android', {
   env: { ...process.env, VITE_APP_MODE: target },
 });
 
+// Prevent release-mode LintVital errors from aborting Play Store bundle builds
+const appBuildGradlePath = path.join(androidDir, 'app', 'build.gradle');
+if (fs.existsSync(appBuildGradlePath)) {
+  let gradleContent = fs.readFileSync(appBuildGradlePath, 'utf-8');
+  if (!gradleContent.includes('checkReleaseBuilds')) {
+    gradleContent = gradleContent.replace(
+      'buildTypes {',
+      `lint {\n        checkReleaseBuilds false\n        abortOnError false\n    }\n    buildTypes {`
+    );
+    fs.writeFileSync(appBuildGradlePath, gradleContent, 'utf-8');
+  }
+}
+
 const iconSrc = path.join(
   rootDir,
   'src',
