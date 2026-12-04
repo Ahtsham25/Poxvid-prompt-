@@ -16,6 +16,7 @@ def main():
         sys.exit(0)
 
     img = Image.open(src).convert("RGBA")
+    resample = getattr(Image, "Resampling", Image).LANCZOS
 
     sizes = [
         ("mipmap-mdpi", 48),
@@ -28,15 +29,15 @@ def main():
     for folder, sz in sizes:
         out_dir = os.path.join(res_dir, folder)
         os.makedirs(out_dir, exist_ok=True)
-        resized = img.resize((sz, sz), Image.LANCZOS)
+        resized = img.resize((sz, sz), resample)
         resized.save(os.path.join(out_dir, "ic_launcher.png"), "PNG")
         resized.save(os.path.join(out_dir, "ic_launcher_round.png"), "PNG")
-        fg = img.resize((int(sz * 1.5), int(sz * 1.5)), Image.LANCZOS)
+        fg = img.resize((int(sz * 1.5), int(sz * 1.5)), resample)
         fg.save(os.path.join(out_dir, "ic_launcher_foreground.png"), "PNG")
 
     # Splash screen (1080x1920 obsidian background with centered luxury icon)
     bg = Image.new("RGBA", (1080, 1920), (10, 11, 15, 255))
-    logo = img.resize((360, 360), Image.LANCZOS)
+    logo = img.resize((360, 360), resample)
     bg.paste(logo, ((1080 - 360) // 2, (1920 - 360) // 2), logo)
     drawable_dir = os.path.join(res_dir, "drawable")
     os.makedirs(drawable_dir, exist_ok=True)
